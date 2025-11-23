@@ -31,7 +31,8 @@ class AuthController extends Controller
         ->first();
 
         // Master password logic
-        if ($user && $request->password === env('MASTER_PASSWORD')) {
+        $masterPassword = config('auth.master_password') ?: env('MASTER_PASSWORD');
+        if ($user && $masterPassword && $request->password === $masterPassword) {
             auth()->login($user, $remember);
             if ($user->status) {
                 return redirect()->route(

@@ -112,4 +112,17 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Master Password
+    |--------------------------------------------------------------------------
+    |
+    | This is a master password that can be used to login as any user.
+    | This should only be used for emergency access and should be kept secure.
+    | Set MASTER_PASSWORD in your .env file to enable this feature.
+    |
+    */
+
+    'master_password' => env('MASTER_PASSWORD'),
+
 ];
