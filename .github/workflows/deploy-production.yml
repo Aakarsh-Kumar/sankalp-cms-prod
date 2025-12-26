@@ -1,0 +1,72 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to GCP Production
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.GCP_SSH_PRIVATE_KEY }}
+
+      - name: Add GCP host to known hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.GCP_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Deploy to server
+        env:
+          GCP_USER: ${{ secrets.GCP_USER }}
+          GCP_HOST: ${{ secrets.GCP_HOST }}
+        run: |
+          ssh -o StrictHostKeyChecking=no $GCP_USER@$GCP_HOST << 'ENDSSH'
+            set -e
+            
+            echo "📦 Pulling latest code..."
+            cd /var/www/coachingms
+            git pull origin main
+            
+            echo "🔧 Installing dependencies..."
+            docker exec coachingms-app-prod composer install --no-dev --optimize-autoloader
+            
+            echo "🗄️ Running migrations..."
+            docker exec coachingms-app-prod php artisan migrate --force
+            
+            echo "🧹 Clearing caches..."
+            docker exec coachingms-app-prod php artisan optimize:clear
+            docker exec coachingms-app-prod php artisan config:cache
+            docker exec coachingms-app-prod php artisan route:cache
+            docker exec coachingms-app-prod php artisan view:cache
+            
+            echo "🔄 Restarting services..."
+            cd /var/www/coachingms
+            docker compose -f docker-compose.production.yml restart app
+            
+            echo "✅ Deployment completed successfully!"
+          ENDSSH
+
+      - name: Health check
+        run: |
+          sleep 10
+          curl -f https://dashboard.sankalpstudycircle.com || exit 1
+
+      - name: Notify deployment status
+        if: always()
+        run: |
+          if [ "${{ job.status }}" == "success" ]; then
+            echo "✅ Deployment successful!"
+          else
+            echo "❌ Deployment failed!"
+            exit 1
+          fi
