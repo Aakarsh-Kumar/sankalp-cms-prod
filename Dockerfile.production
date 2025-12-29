@@ -24,6 +24,7 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
 # Copy application files
 COPY . .
+COPY .env .env
 
 # Install dependencies (including dev for artisan compatibility)
 RUN composer install --optimize-autoloader --no-interaction && composer require nunomaduro/collision --dev --no-interaction || true
