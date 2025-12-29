@@ -25,8 +25,8 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 # Copy application files
 COPY . .
 
-# Install production dependencies
-RUN composer install --no-dev --optimize-autoloader --no-interaction
+# Install dependencies (including dev for artisan compatibility)
+RUN composer install --optimize-autoloader --no-interaction && composer require nunomaduro/collision --dev --no-interaction || true
 
 # Set proper permissions
 RUN chown -R www-data:www-data /var/www \

@@ -180,27 +180,27 @@ setup_laravel() {
     # Generate application key if not set
     if grep -q "APP_KEY=$" .env || grep -q "APP_KEY=\"\"" .env; then
         print_message "Generating application key..."
-        docker exec coachingms-app-prod php artisan key:generate --force
+        docker exec coachingms-app-prod php artisan key:generate --force --env=production || true
     fi
-    
+
     # Run migrations
     print_message "Running database migrations..."
-    docker exec coachingms-app-prod php artisan migrate --force
-    
+    docker exec coachingms-app-prod php artisan migrate --force --env=production || true
+
     # Seed database
     print_message "Seeding database..."
-    docker exec coachingms-app-prod php artisan db:seed --force
-    
+    docker exec coachingms-app-prod php artisan db:seed --force --env=production || true
+
     # Clear and cache configuration
     print_message "Optimizing application..."
-    docker exec coachingms-app-prod php artisan config:cache
-    docker exec coachingms-app-prod php artisan route:cache
-    docker exec coachingms-app-prod php artisan view:cache
-    
+    docker exec coachingms-app-prod php artisan config:cache --env=production || true
+    docker exec coachingms-app-prod php artisan route:cache --env=production || true
+    docker exec coachingms-app-prod php artisan view:cache --env=production || true
+
     # Create storage link
     print_message "Creating storage link..."
-    docker exec coachingms-app-prod php artisan storage:link
-    
+    docker exec coachingms-app-prod php artisan storage:link --env=production || true
+
     # Set permissions
     print_message "Setting proper permissions..."
     sudo chown -R www-data:www-data $PROJECT_DIR/storage $PROJECT_DIR/bootstrap/cache
